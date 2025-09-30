@@ -1,0 +1,30 @@
+name: zap-baseline
+
+on:
+  schedule:
+    - cron: '0 2 * * 1'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  issues: write
+  security-events: write
+
+jobs:
+  zap:
+    runs-on: ubuntu-latest
+    if: ${{ secrets.ZAP_BASELINE_TARGET != '' }}
+    steps:
+      - name: ZAP Baseline Scan
+        uses: zaproxy/action-baseline@v0.12.0
+        with:
+          target: ${{ secrets.ZAP_BASELINE_TARGET }}
+          rules_file_name: zap-baseline-rules.tsv
+          cmd_options: '-a -j'
+
+      - name: Upload ZAP report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: zap-report
+          path: report.html

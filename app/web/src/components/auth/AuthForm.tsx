@@ -4,15 +4,12 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { supabase } from "@/integrations/supabase/client";
+import { supabase } from "@/auth/supabase/client";
+import { persistSession } from "@/auth/session";
+import { useAuth } from "@/auth/AuthProvider";
 import { useToast } from "@/hooks/use-toast";
 import { Loader2, Mail, Lock, User } from "lucide-react";
-import { z } from "zod";
-
-const authSchema = z.object({
-  email: z.string().email("Email invalide").min(1, "Email requis"),
-  password: z.string().min(6, "Le mot de passe doit contenir au moins 6 caractères"),
-});
+import { authFormSchema } from "@/validation/auth";
 
 interface AuthFormProps {
   onSuccess: () => void;
@@ -23,13 +20,14 @@ export const AuthForm = ({ onSuccess }: AuthFormProps) => {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const { toast } = useToast();
+  const { refreshProfile } = useAuth();
 
   const handleSubmit = async (mode: 'login' | 'signup') => {
     try {
       setIsLoading(true);
       
       // Validation
-      const result = authSchema.safeParse({ email, password });
+      const result = authFormSchema.safeParse({ email, password });
       if (!result.success) {
         toast({
           variant: "destructive",
@@ -73,6 +71,9 @@ export const AuthForm = ({ onSuccess }: AuthFormProps) => {
         });
 
         if (signInError) throw signInError;
+        const { data: sessionData } = await supabase.auth.getSession();
+        persistSession(sessionData.session ?? null);
+        await refreshProfile();
         onSuccess();
         
       } else {
@@ -98,6 +99,9 @@ export const AuthForm = ({ onSuccess }: AuthFormProps) => {
           title: "Connexion réussie !",
           description: "Bon retour sur WorkshopHub.",
         });
+        const { data: sessionData } = await supabase.auth.getSession();
+        persistSession(sessionData.session ?? null);
+        await refreshProfile();
         onSuccess();
       }
 

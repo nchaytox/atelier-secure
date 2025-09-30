@@ -1,8 +1,5 @@
-import { useState, useEffect } from "react";
 import { Button } from "@/components/ui/button";
-import { supabase } from "@/integrations/supabase/client";
-import { User } from "@supabase/supabase-js";
-import { Calendar, LogOut, Settings, User as UserIcon } from "lucide-react";
+import { Calendar, LogOut, User as UserIcon } from "lucide-react";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -10,43 +7,41 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { useNavigate } from "react-router-dom";
+import { useAuth } from "@/auth/AuthProvider";
 
-interface HeaderProps {
-  user: User | null;
-  userRole?: string;
-}
-
-export const Header = ({ user, userRole }: HeaderProps) => {
+export const Header = () => {
   const navigate = useNavigate();
+  const { user, profile, isAuthenticated, signOut } = useAuth();
 
   const handleSignOut = async () => {
-    await supabase.auth.signOut();
+    await signOut();
+    navigate("/login");
   };
 
   return (
     <header className="bg-white border-b border-border sticky top-0 z-50 backdrop-blur-sm bg-white/95">
       <div className="container mx-auto px-4 py-4 flex items-center justify-between">
-        <div className="flex items-center space-x-2">
+        <button type="button" className="flex items-center space-x-2" onClick={() => navigate("/") }>
           <Calendar className="h-8 w-8 text-primary" />
-          <h1 className="text-2xl font-bold bg-gradient-primary bg-clip-text text-transparent">
+          <span className="text-2xl font-bold bg-gradient-primary bg-clip-text text-transparent">
             WorkshopHub
-          </h1>
-        </div>
+          </span>
+        </button>
 
         <nav className="flex items-center space-x-4">
-          {user ? (
+          {isAuthenticated && user ? (
             <>
-              <Button 
-                variant="ghost" 
-                onClick={() => navigate("/dashboard")}
+              <Button
+                variant="ghost"
+                onClick={() => navigate("/me/bookings")}
                 className="text-foreground hover:text-primary"
               >
                 Mes réservations
               </Button>
-              
-              {userRole === "admin" && (
-                <Button 
-                  variant="ghost" 
+
+              {profile?.role === "admin" && (
+                <Button
+                  variant="ghost"
                   onClick={() => navigate("/admin")}
                   className="text-foreground hover:text-primary"
                 >
@@ -65,7 +60,7 @@ export const Header = ({ user, userRole }: HeaderProps) => {
                     <UserIcon className="h-4 w-4" />
                     <span>{user.email}</span>
                   </DropdownMenuItem>
-                  <DropdownMenuItem 
+                  <DropdownMenuItem
                     onClick={handleSignOut}
                     className="flex items-center space-x-2 text-destructive"
                   >
@@ -77,15 +72,15 @@ export const Header = ({ user, userRole }: HeaderProps) => {
             </>
           ) : (
             <div className="flex items-center space-x-2">
-              <Button 
-                variant="ghost" 
-                onClick={() => navigate("/auth")}
+              <Button
+                variant="ghost"
+                onClick={() => navigate("/login")}
                 className="text-foreground hover:text-primary"
               >
                 Se connecter
               </Button>
-              <Button 
-                onClick={() => navigate("/auth?mode=signup")}
+              <Button
+                onClick={() => navigate("/login?mode=signup")}
                 className="bg-primary hover:bg-primary-hover text-primary-foreground"
               >
                 S'inscrire
